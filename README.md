@@ -1,74 +1,60 @@
 # Reconnaissance
 
-**Detect stealth competitive signals before they go public.**
-
-By the time a competitor announces, it's too late. Reconnaissance monitors GitHub
-commit patterns, developer community discussions, and hiring velocity to surface
-threats 3–6 months before a company goes public with their direction.
-
----
-
-## Quickstart
+**Know your stealth competitors 3 months before they announce.**
 
 ```bash
-git clone <repo>
-cd reconnaissance
-pip install -e .
-recon scan --demo
+pip install -e . && recon scan --demo
 ```
-
-Expected time to first output: **under 60 seconds.**
 
 ---
 
-## Commands
+## What it does
 
-```
-recon scan --demo                                    # run against a built-in example
-recon scan --idea "your startup idea" --save         # scan + save briefing to disk
-recon scan                                           # interactive prompt
-recon briefing --date 2026-04-17                     # load a saved briefing
-```
+Reconnaissance monitors GitHub commit patterns, developer community discussions,
+and hiring velocity to surface competitive threats before a company goes public
+with their direction. By the time a competitor announces, it's too late.
 
 ---
 
 ## Example Output
 
 ```
-────────────────── RECONNAISSANCE BRIEFING ──────────────────
+──────────────────── RECONNAISSANCE BRIEFING ─────────────────────
   Idea: AI-powered competitive intelligence tool for founders
   Date: 2026-04-17
 
-╭──────── ⏱  Window of Opportunity ────────╮
-│ 1 months  ● CLOSING FAST                 │
-│ 1 CRITICAL  15 ELEVATED signals detected │
-╰──────────────────────────────────────────╯
+╭──────── ⏱  Window of Opportunity ─────────╮
+│ 1 months  ● CLOSING FAST                  │
+│ 1 CRITICAL  15 ELEVATED signals detected  │
+╰────────────────────────────────────────────╯
 
 Top Stealth Competitors
 
-  1. Nexus Intelligence  (score: 134 | sources: JOBS)
-     → JOBS: Nexus Intelligence — ML Research Engineer
-     → JOBS: Nexus Intelligence — Founding Engineer
-
-  2. Meridian AI  (score: 180 | sources: JOBS)
+  1. Meridian AI  (score: 180 | sources: JOBS)
      → JOBS: Meridian AI — Founding ML Engineer
+     → JOBS: Meridian AI — Senior Backend Engineer
      → JOBS: Meridian AI — Head of Growth
+
+  2. Parallax Labs  (score: 153 | sources: JOBS)
+     → JOBS: Parallax Labs — Product Designer
+     → JOBS: Parallax Labs — Enterprise Sales Lead
+     → JOBS: Parallax Labs — Senior Data Engineer
 
   3. Helios Analytics  (score: 142 | sources: JOBS)
      → JOBS: Helios Analytics — Lead ML Engineer
      → JOBS: Helios Analytics — VP of Engineering
 
-┌──────────┬────────┬──────────────────────────────────┬───────┬───────┐
-│ Tier     │ Source │ Title                            │ Score │ Flags │
-├──────────┼────────┼──────────────────────────────────┼───────┼───────┤
-│ CRITICAL │ JOBS   │ Nexus Intelligence — ML Research │    70 │ NEW   │
-│ ELEVATED │ JOBS   │ Cascade Systems — AI Product Mgr │    64 │ NEW   │
-│ ELEVATED │ JOBS   │ Nexus Intelligence — Founding Eng│    64 │ NEW   │
-│ ELEVATED │ JOBS   │ Meridian AI — Founding ML Eng    │    63 │ NEW   │
-│ ELEVATED │ HN     │ Show HN: competitive intel for.. │    58 │ NEW   │
-│ ELEVATED │ JOBS   │ Vanta Insights — NLP Engineer    │    54 │ NEW   │
-│ MONITOR  │ HN     │ Ask HN: has anyone built stealth │    38 │ NEW   │
-└──────────┴────────┴──────────────────────────────────┴───────┴───────┘
+╭────────────┬────────┬────────────────────────────────┬────────┬──────────────╮
+│ Tier       │ Src    │ Title                          │  Score │ Flags        │
+├────────────┼────────┼────────────────────────────────┼────────┼──────────────┤
+│ CRITICAL   │ JOBS   │ Nexus Intelligence — ML Resea… │     70 │ NEW          │
+│ ELEVATED   │ JOBS   │ Cascade Systems — AI Product … │     64 │ NEW          │
+│ ELEVATED   │ JOBS   │ Nexus Intelligence — Founding… │     64 │ NEW          │
+│ ELEVATED   │ JOBS   │ Meridian AI — Founding ML Eng… │     63 │ NEW          │
+│ ELEVATED   │ JOBS   │ Meridian AI — Senior Backend … │     59 │ NEW          │
+│ ELEVATED   │ HN     │ Ask HN: Is there a tool that … │     55 │ NEW          │
+│ MONITOR    │ HN     │ Competitive intelligence for … │     38 │ —            │
+╰────────────┴────────┴────────────────────────────────┴────────┴──────────────╯
 
 Strategic Recommendations
 
@@ -80,7 +66,31 @@ Strategic Recommendations
      Increase scan frequency to weekly. Identify the 1-2 features
      that would make switching costs prohibitive for your customers.
 
-─────────────────────────────────────────────────────────────
+──────────────────────────────────────────────────────────────────
+```
+
+---
+
+## Install
+
+```bash
+git clone <repo>
+cd reconnaissance
+pip install -e .
+recon scan --demo
+```
+
+Model (~90MB) downloads automatically on first run. No API keys required.
+
+---
+
+## Usage
+
+```
+recon scan --demo                               # see output instantly, no setup
+recon scan --idea "your startup idea" --save    # scan + save briefing to disk
+recon scan                                      # interactive prompt
+recon briefing --date 2026-04-17                # load a saved briefing
 ```
 
 ---
@@ -92,7 +102,8 @@ Strategic Recommendations
 3. **Diff** — signals are compared against `~/.recon/state.json` to surface only NEW and ESCALATING threats
 4. **Brief** — top 10 signals rendered as a Rich terminal table + optional Markdown file in `./briefings/`
 
-Full architecture decisions (source selection rationale, weight choices, schema design) are in [ARCHITECTURE.md](ARCHITECTURE.md).
+Architecture decisions (source selection, weight rationale, schema design): [ARCHITECTURE.md](ARCHITECTURE.md)  
+Non-obvious implementation choices: [DECISIONS.md](DECISIONS.md)
 
 ---
 
@@ -102,14 +113,6 @@ Full architecture decisions (source selection rationale, weight choices, schema 
 |--------|--------|-----------------|
 | Hacker News (Algolia API) | Early founder discussions, Show HN posts | Comment velocity |
 | GitHub Search API | Repos < 90 days old matching idea keywords | Stars/day since creation |
-| Job postings | Hiring patterns before announcements | Jobs posted per week per company |
+| Job postings | Hiring patterns before announcements | Jobs/week per company |
 
-No API keys required. No paid services. Runs fully offline after model download.
-
----
-
-## Requirements
-
-- Python 3.11+
-- ~90MB disk for `all-MiniLM-L6-v2` model (auto-downloaded on first run)
-- Network access for HN + GitHub scrapers (demo uses cached synthetic jobs data)
+No API keys. No paid services. Fully offline after first model download.

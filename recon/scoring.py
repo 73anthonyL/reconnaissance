@@ -26,12 +26,16 @@ feels right for an early-warning system.
 
 from __future__ import annotations
 
-import math
 from datetime import datetime, timezone
 from typing import Optional
 
+import numpy as np
+
 from recon.config import (
     EMBEDDING_MODEL,
+    MOMENTUM_K_GITHUB,
+    MOMENTUM_K_HN,
+    MOMENTUM_K_JOBS,
     RECENCY_HALF_LIFE_DAYS,
     TIER_CRITICAL_THRESHOLD,
     TIER_ELEVATED_THRESHOLD,
@@ -84,18 +88,14 @@ def compute_similarity_scores(
     idea_vec = embeddings[0]
     signal_vecs = embeddings[1:]
 
-    # Cosine similarity: dot(a, b) / (|a| * |b|)
-    # sentence-transformers normalizes embeddings by default, so |a| = |b| = 1
-    # and cosine_sim = dot(a, b). We clip to [0, 1] to handle floating point edge cases.
-    idea_norm = idea_vec / (math.sqrt(sum(x * x for x in idea_vec)) + 1e-9)
-
-    scores = []
-    for vec in signal_vecs:
-        vec_norm = vec / (math.sqrt(sum(x * x for x in vec)) + 1e-9)
-        dot = float(sum(a * b for a, b in zip(idea_norm, vec_norm)))
-        scores.append(max(0.0, min(1.0, dot)))
-
-    return scores
+    # Cosine similarity via numpy: dot(a, b) / (|a| * |b|).
+    # sentence-transformers normalizes by default so norms ≈ 1, but we
+    # normalize explicitly to guard against any version that doesn't.
+    idea_norm = idea_vec / (np.linalg.norm(idea_vec) + 1e-9)
+    norms = np.linalg.norm(signal_vecs, axis=1, keepdims=True) + 1e-9
+    signal_norms = signal_vecs / norms
+    dots = signal_norms @ idea_norm  # shape (N,)
+    return np.clip(dots, 0.0, 1.0).tolist()
 
 
 def compute_recency_score(signal_date: datetime) -> float:
@@ -143,25 +143,16 @@ def compute_momentum_score(signal: ThreatSignal) -> float:
     metadata = signal.metadata
 
     if signal.source == "github":
-        # k=5: a repo with 5 stars/day saturates at 0.5. At 20 stars/day → 0.8.
-        # GitHub repos rarely sustain >50 stars/day without going viral.
         velocity = metadata.get("star_velocity", 0.0)
-        k = 5.0
-        return velocity / (velocity + k)
+        return velocity / (velocity + MOMENTUM_K_GITHUB)
 
     elif signal.source == "hn":
-        # k=30: a post with 30 comments saturates at 0.5.
-        # Most HN discussion threads plateau under 200 comments.
         comments = metadata.get("num_comments", 0)
-        k = 30.0
-        return comments / (comments + k)
+        return comments / (comments + MOMENTUM_K_HN)
 
     elif signal.source == "jobs":
-        # k=1.5: a company posting 1.5 jobs/week saturates at 0.5.
-        # A seed-stage company posting 3+ jobs/week is in serious hiring mode.
         rate = metadata.get("hiring_rate", 0.0)
-        k = 1.5
-        return rate / (rate + k)
+        return rate / (rate + MOMENTUM_K_JOBS)
 
     return 0.0
 

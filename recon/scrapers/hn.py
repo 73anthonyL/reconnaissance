@@ -110,7 +110,8 @@ async def scrape_hn(keywords: list[str]) -> list[ThreatSignal]:
                 # Log and continue — a single keyword failure shouldn't abort the scan.
                 # HN Algolia has occasional 503s during peak traffic.
                 print(f"[HN] HTTP error for '{keyword}': {exc}")
-            except Exception as exc:
-                print(f"[HN] Unexpected error for '{keyword}': {exc}")
+            except (ValueError, KeyError, TypeError) as exc:
+                # Malformed JSON or unexpected response shape — log and skip keyword.
+                print(f"[HN] Parse error for '{keyword}': {exc}")
 
     return list(signals.values())[:HN_RESULT_LIMIT]

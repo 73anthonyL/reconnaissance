@@ -83,3 +83,25 @@ HTTP_TIMEOUT_SECONDS = 10
 # Delay between GitHub API requests to stay within 10 req/min unauthenticated.
 # 7 seconds per request = ~8.5 req/min, safely under the limit.
 GITHUB_REQUEST_DELAY_SECONDS = 7
+
+# ── Momentum saturation constants (k in x/(x+k)) ─────────────────────────────
+# These are the "what counts as fast" calibration values per source.
+# At velocity=k the score is 0.5; double k gives 0.67, triple gives 0.75.
+
+# GitHub: 5 stars/day saturates at 0.5. A repo hitting 20 stars/day → 0.8.
+# Most repos never sustain >50 stars/day without going viral.
+MOMENTUM_K_GITHUB = 5.0
+
+# HN: 30 comments saturates at 0.5. Most discussions plateau under 200 comments.
+MOMENTUM_K_HN = 30.0
+
+# Jobs: 1.5 jobs/week saturates at 0.5. A company posting 3+/week is in
+# serious hiring mode — that maps to ~0.67, which feels right.
+MOMENTUM_K_JOBS = 1.5
+
+# ── Window of Opportunity penalty weights ─────────────────────────────────────
+# Months subtracted from the base window per signal count.
+# CRITICAL signals are direct fast-moving threats (4 months each);
+# ELEVATED signals are emerging but not immediate (2 months each).
+WINDOW_PENALTY_CRITICAL_MONTHS = 4.0
+WINDOW_PENALTY_ELEVATED_MONTHS = 2.0

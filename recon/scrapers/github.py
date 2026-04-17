@@ -118,7 +118,8 @@ async def _fetch_readme(client: httpx.AsyncClient, full_name: str) -> str:
         if resp.status_code == 200:
             return resp.text[:800]  # Enough for embedding context
         return ""
-    except Exception:
+    except httpx.HTTPError as exc:
+        print(f"[GitHub] README fetch failed for {full_name}: {exc}")
         return ""
 
 

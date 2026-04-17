@@ -37,6 +37,8 @@ from recon.config import (
     TIER_CRITICAL_THRESHOLD,
     TIER_ELEVATED_THRESHOLD,
     WINDOW_MAX_MONTHS,
+    WINDOW_PENALTY_CRITICAL_MONTHS,
+    WINDOW_PENALTY_ELEVATED_MONTHS,
 )
 from recon.models import ThreatSignal
 
@@ -75,7 +77,7 @@ def _compute_window_of_opportunity(signals: list[ThreatSignal]) -> dict[str, Any
     elevated = [s for s in signals if s.threat_tier == "ELEVATED"]
 
     base = float(WINDOW_MAX_MONTHS)
-    penalty = len(critical) * 4.0 + len(elevated) * 2.0
+    penalty = len(critical) * WINDOW_PENALTY_CRITICAL_MONTHS + len(elevated) * WINDOW_PENALTY_ELEVATED_MONTHS
 
     top5 = signals[:5] if len(signals) >= 5 else signals
     avg_momentum = sum(s.momentum_score for s in top5) / len(top5) if top5 else 0.0
