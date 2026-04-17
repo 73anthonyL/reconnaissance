@@ -242,13 +242,11 @@ def generate_briefing(
         header_style="bold",
         expand=True,
     )
-    table.add_column("Tier", width=10)
-    table.add_column("Source", width=8)
-    table.add_column("Title", ratio=3)
-    table.add_column("Score", width=7, justify="right")
-    table.add_column("Sim", width=6, justify="right")
-    table.add_column("Mom", width=6, justify="right")
-    table.add_column("Flags", width=10)
+    table.add_column("Tier", min_width=10, no_wrap=True)
+    table.add_column("Src", min_width=6, no_wrap=True)
+    table.add_column("Title", ratio=1, no_wrap=True, overflow="ellipsis")
+    table.add_column("Score", min_width=6, justify="right", no_wrap=True)
+    table.add_column("Flags", min_width=12, no_wrap=True)
 
     for signal in top_signals:
         tier_display = Text(signal.threat_tier, style=_TIER_COLOR[signal.threat_tier])
@@ -261,10 +259,8 @@ def generate_briefing(
         table.add_row(
             tier_display,
             signal.source.upper(),
-            signal.title[:70],
+            signal.title[:40],
             f"{signal.composite_score:.0f}",
-            f"{signal.similarity_score:.2f}",
-            f"{signal.momentum_score:.2f}",
             " ".join(flags) if flags else "[dim]—[/dim]",
         )
 
